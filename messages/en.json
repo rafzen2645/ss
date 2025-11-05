@@ -1,0 +1,113 @@
+{
+  "nav": {
+    "home": "Home",
+    "about": "About",
+    "sirajIron": "Siraj Iron",
+    "services": "Services",
+    "sisterConcerns": "Sister Concerns",
+    "gallery": "Gallery",
+    "contact": "Contact",
+    "getQuote": "Get a Quote"
+  },
+  "hero": {
+    "title": "Siraj Iron Pvt. Ltd.",
+    "subtitle": "Leading Provider of Premium Steel and Iron Products",
+    "cta1": "Explore Our Services",
+    "cta2": "Contact Us"
+  },
+  "about": {
+    "title": "About Us",
+    "description": "With decades of experience in the steel and iron industry, Siraj Iron Pvt. Ltd. has established itself as a trusted partner for quality products and reliable service.",
+    "yearsOfExperience": "Years of Experience",
+    "completedProjects": "Completed Projects",
+    "happyClients": "Happy Clients"
+  },
+  "excellence": {
+    "title": "Siraj Iron Excellence",
+    "iso": "ISO 9001:2015 Certified",
+    "eco": "Eco-Friendly Practices",
+    "testing": "Advanced Testing Facilities"
+  },
+  "services": {
+    "title": "Our Services",
+    "learnMore": "Learn More",
+    "precisionCutting": {
+      "title": "Precision Cutting",
+      "description": "High-precision steel cutting services for your exact specifications"
+    },
+    "sheetForging": {
+      "title": "Sheet Forging",
+      "description": "Expert sheet metal forging with state-of-the-art equipment"
+    },
+    "pipeCores": {
+      "title": "Pipe Cores",
+      "description": "Quality pipe cores manufactured to industry standards"
+    },
+    "coilForm": {
+      "title": "Coil Form",
+      "description": "Custom coil forming solutions for various applications"
+    }
+  },
+  "sisterConcerns": {
+    "title": "Sister Concerns",
+    "viewDetails": "View Details"
+  },
+  "gallery": {
+    "title": "Gallery",
+    "photos": "Photos",
+    "videos": "Videos",
+    "all": "All"
+  },
+  "contact": {
+    "title": "Contact Us",
+    "name": "Full Name",
+    "email": "Email Address",
+    "phone": "Phone Number",
+    "subject": "Subject",
+    "message": "Message",
+    "send": "Send Message",
+    "info": "Contact Information",
+    "address": "Address",
+    "workingHours": "Working Hours",
+    "success": "Thank you! Your message has been sent successfully.",
+    "error": "Sorry, there was an error sending your message. Please try again."
+  },
+  "quote": {
+    "title": "Request a Quote",
+    "name": "Full Name",
+    "email": "Email Address",
+    "phone": "Phone Number",
+    "company": "Company Name",
+    "productSpecs": "Product Specifications",
+    "quantity": "Quantity",
+    "deliveryDate": "Preferred Delivery Date",
+    "additionalReqs": "Additional Requirements",
+    "submit": "Submit Request",
+    "success": "Your quote request has been submitted successfully. We'll contact you soon!",
+    "error": "Sorry, there was an error submitting your request. Please try again."
+  },
+  "footer": {
+    "quickLinks": "Quick Links",
+    "newsletter": "Newsletter",
+    "newsletterDesc": "Subscribe to our newsletter for updates and news",
+    "subscribe": "Subscribe",
+    "followUs": "Follow Us",
+    "copyright": "© {year} Siraj Iron Pvt. Ltd. All rights reserved.",
+    "privacyPolicy": "Privacy Policy",
+    "termsOfService": "Terms of Service"
+  },
+  "common": {
+    "readMore": "Read More",
+    "viewAll": "View All",
+    "loading": "Loading...",
+    "search": "Search",
+    "filter": "Filter",
+    "clear": "Clear",
+    "cancel": "Cancel",
+    "save": "Save",
+    "delete": "Delete",
+    "edit": "Edit",
+    "create": "Create",
+    "update": "Update"
+  }
+}
