@@ -1,0 +1,576 @@
+// Prisma schema defining database models for the Siraj Iron site and admin CMS
+// The system uses PostgreSQL. Ensure DATABASE_URL and DIRECT_URL are configured.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider          = "postgresql"
+  url               = env("DATABASE_URL")
+  directUrl         = env("DIRECT_DATABASE_URL")
+  shadowDatabaseUrl = env("SHADOW_DATABASE_URL")
+}
+
+model User {
+  id                 String    @id @default(cuid())
+  email              String    @unique
+  emailVerified      DateTime?
+  passwordHash       String?
+  displayName        String?
+  image              String?
+  phone              String?
+  jobTitle           String?
+  twoFactorEnabled   Boolean   @default(false)
+  twoFactorSecret    String?
+  lastLoginAt        DateTime?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  accounts           Account[]
+  sessions           Session[]
+  roles              UserRole[]
+  auditLogs          AuditLog[]
+  formAssignments    FormAssignment[]
+
+  @@index([email])
+}
+
+model Role {
+  id          String           @id @default(cuid())
+  name        String           @unique
+  description String?
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+
+  users       UserRole[]
+  permissions RolePermission[]
+}
+
+model Permission {
+  id          String           @id @default(cuid())
+  code        String           @unique
+  description String?
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+
+  roles       RolePermission[]
+}
+
+model UserRole {
+  userId String
+  roleId String
+
+  assignedAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role Role @relation(fields: [roleId], references: [id], onDelete: Cascade)
+
+  @@id([userId, roleId])
+  @@index([roleId])
+}
+
+model RolePermission {
+  roleId       String
+  permissionId String
+
+  grantedAt DateTime @default(now())
+
+  role       Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@id([roleId, permissionId])
+  @@index([permissionId])
+}
+
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String?  @db.Text
+  access_token      String?  @db.Text
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String?  @db.Text
+  session_state     String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@unique([identifier, token])
+}
+
+model AuditLog {
+  id          String   @id @default(cuid())
+  userId      String?
+  action      String
+  entityType  String?
+  entityId    String?
+  ipAddress   String?
+  userAgent   String?
+  metadata    Json?
+  createdAt   DateTime @default(now())
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([createdAt])
+  @@index([entityType, entityId])
+}
+
+model Language {
+  id         String   @id @default(cuid())
+  code       String   @unique
+  name       String
+  isDefault  Boolean  @default(false)
+  direction  LanguageDirection @default(LTR)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  translations TranslationValue[]
+  pageVersions PageVersion[]
+  serviceTrans ServiceTranslation[]
+  concernTrans SisterConcernTranslation[]
+}
+
+enum LanguageDirection {
+  LTR
+  RTL
+}
+
+model TranslationKey {
+  id          String   @id @default(cuid())
+  namespace   String   @default("common")
+  key         String
+  description String?
+  defaultText String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  values TranslationValue[]
+
+  @@unique([namespace, key])
+}
+
+model TranslationValue {
+  id             String   @id @default(cuid())
+  translationKeyId String
+  languageId     String
+  text           String?
+  status         TranslationStatus @default(DRAFT)
+  locked         Boolean @default(false)
+  lastEditedById String?
+  lastEditedAt   DateTime?
+
+  translationKey TranslationKey @relation(fields: [translationKeyId], references: [id], onDelete: Cascade)
+  language       Language       @relation(fields: [languageId], references: [id], onDelete: Cascade)
+  lastEditedBy   User?          @relation(fields: [lastEditedById], references: [id], onDelete: SetNull)
+
+  @@unique([translationKeyId, languageId])
+  @@index([languageId])
+}
+
+enum TranslationStatus {
+  DRAFT
+  REVIEW
+  APPROVED
+}
+
+model Media {
+  id            String        @id @default(cuid())
+  filename      String
+  title         String?
+  description   String?
+  altText       String?
+  mimeType      String
+  size          Int
+  width         Int?
+  height        Int?
+  duration      Float?
+  hash          String?
+  storageKey    String
+  storageBucket String?
+  storageRegion String?
+  url           String
+  thumbnailUrl  String?
+  metadata      Json?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  createdById   String?
+
+  createdBy  User?                @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  tags       MediaTagOnMedia[]
+  galleries  GalleryItem[]
+  serviceMedia ServiceMedia[]
+  concernMedia SisterConcernMedia[]
+
+  @@index([createdAt])
+}
+
+model MediaTag {
+  id        String   @id @default(cuid())
+  name      String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  media MediaTagOnMedia[]
+}
+
+model MediaTagOnMedia {
+  mediaId String
+  tagId   String
+
+  media Media   @relation(fields: [mediaId], references: [id], onDelete: Cascade)
+  tag   MediaTag @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([mediaId, tagId])
+}
+
+model Gallery {
+  id          String        @id @default(cuid())
+  slug        String        @unique
+  name        String
+  description String?
+  coverMediaId String?
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  coverMedia Media? @relation("GalleryCover", fields: [coverMediaId], references: [id], onDelete: SetNull)
+  items      GalleryItem[]
+}
+
+model GalleryItem {
+  id        String   @id @default(cuid())
+  galleryId String
+  mediaId   String
+  order     Int      @default(0)
+  caption   String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  gallery Gallery @relation(fields: [galleryId], references: [id], onDelete: Cascade)
+  media   Media   @relation(fields: [mediaId], references: [id], onDelete: Cascade)
+
+  @@index([galleryId])
+  @@index([mediaId])
+  @@index([order])
+}
+
+model Page {
+  id             String        @id @default(cuid())
+  slug           String        @unique
+  type           PageType      @default(STANDARD)
+  status         PublishStatus @default(DRAFT)
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+  publishedAt    DateTime?
+  currentVersionId String?
+
+  versions PageVersion[]
+  currentVersion PageVersion? @relation("CurrentVersion", fields: [currentVersionId], references: [id])
+
+  @@index([type])
+}
+
+enum PageType {
+  STANDARD
+  LANDING
+  SERVICE
+  SISTER_CONCERN
+  BLOG
+}
+
+enum PublishStatus {
+  DRAFT
+  SCHEDULED
+  PUBLISHED
+  ARCHIVED
+}
+
+model PageVersion {
+  id             String        @id @default(cuid())
+  pageId         String
+  languageId     String
+  versionNumber  Int
+  title          String
+  description    String?
+  heroImageId    String?
+  sections       Json
+  seo            Json?
+  settings       Json?
+  isPublished    Boolean       @default(false)
+  scheduledAt    DateTime?
+  publishedAt    DateTime?
+  createdAt      DateTime      @default(now())
+  createdById    String?
+  updatedAt      DateTime      @updatedAt
+
+  page       Page     @relation(fields: [pageId], references: [id], onDelete: Cascade)
+  language   Language @relation(fields: [languageId], references: [id], onDelete: Cascade)
+  heroImage  Media?   @relation(fields: [heroImageId], references: [id], onDelete: SetNull)
+  createdBy  User?    @relation(fields: [createdById], references: [id], onDelete: SetNull)
+
+  schedules ScheduledPublish[]
+
+  @@unique([pageId, languageId, versionNumber])
+  @@index([languageId])
+}
+
+model ScheduledPublish {
+  id            String        @id @default(cuid())
+  pageVersionId String
+  scheduledFor  DateTime
+  action        ScheduledAction @default(PUBLISH)
+  status        ScheduleStatus  @default(PENDING)
+  createdAt     DateTime        @default(now())
+  createdById   String?
+  processedAt   DateTime?
+  error         String?
+
+  pageVersion PageVersion @relation(fields: [pageVersionId], references: [id], onDelete: Cascade)
+  createdBy   User?       @relation(fields: [createdById], references: [id], onDelete: SetNull)
+
+  @@index([scheduledFor])
+}
+
+enum ScheduledAction {
+  PUBLISH
+  UNPUBLISH
+}
+
+enum ScheduleStatus {
+  PENDING
+  COMPLETED
+  FAILED
+  CANCELLED
+}
+
+model Service {
+  id          String   @id @default(cuid())
+  slug        String   @unique
+  category    String?
+  order       Int      @default(0)
+  icon        String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  translations ServiceTranslation[]
+  galleryItems ServiceMedia[]
+  files        ServiceDocument[]
+
+  @@index([order])
+}
+
+model ServiceTranslation {
+  id          String   @id @default(cuid())
+  serviceId   String
+  languageId  String
+  name        String
+  summary     String?
+  body        Json?
+  highlights  Json?
+
+  service  Service  @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+  language Language @relation(fields: [languageId], references: [id], onDelete: Cascade)
+
+  @@unique([serviceId, languageId])
+}
+
+model ServiceMedia {
+  id        String   @id @default(cuid())
+  serviceId String
+  mediaId   String
+  order     Int      @default(0)
+  caption   String?
+
+  service Service @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+  media   Media   @relation(fields: [mediaId], references: [id], onDelete: Cascade)
+
+  @@unique([serviceId, mediaId])
+}
+
+model ServiceDocument {
+  id        String   @id @default(cuid())
+  serviceId String
+  mediaId   String
+  label     String
+
+  service Service @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+  media   Media   @relation(fields: [mediaId], references: [id], onDelete: Cascade)
+}
+
+model SisterConcern {
+  id        String   @id @default(cuid())
+  slug      String   @unique
+  order     Int      @default(0)
+  website   String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  translations SisterConcernTranslation[]
+  media        SisterConcernMedia[]
+
+  @@index([order])
+}
+
+model SisterConcernTranslation {
+  id             String   @id @default(cuid())
+  sisterConcernId String
+  languageId      String
+  name            String
+  summary         String?
+  body            Json?
+
+  sisterConcern SisterConcern @relation(fields: [sisterConcernId], references: [id], onDelete: Cascade)
+  language      Language      @relation(fields: [languageId], references: [id], onDelete: Cascade)
+
+  @@unique([sisterConcernId, languageId])
+}
+
+model SisterConcernMedia {
+  id               String   @id @default(cuid())
+  sisterConcernId  String
+  mediaId          String
+  order            Int      @default(0)
+
+  sisterConcern SisterConcern @relation(fields: [sisterConcernId], references: [id], onDelete: Cascade)
+  media          Media        @relation(fields: [mediaId], references: [id], onDelete: Cascade)
+
+  @@unique([sisterConcernId, mediaId])
+}
+
+model FormSubmission {
+  id           String         @id @default(cuid())
+  type         FormType
+  data         Json
+  attachments  Json?
+  status       FormStatus     @default(NEW)
+  assignedToId String?
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+  handledAt    DateTime?
+
+  assignedTo User? @relation(fields: [assignedToId], references: [id], onDelete: SetNull)
+  flags       FormFlag[]
+  notes       FormNote[]
+
+  @@index([type, createdAt])
+}
+
+enum FormType {
+  CONTACT
+  QUOTE
+}
+
+enum FormStatus {
+  NEW
+  IN_REVIEW
+  COMPLETED
+  ARCHIVED
+}
+
+model FormAssignment {
+  id             String   @id @default(cuid())
+  userId         String
+  formSubmissionId String
+  assignedAt     DateTime @default(now())
+
+  user           User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  formSubmission FormSubmission @relation(fields: [formSubmissionId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, formSubmissionId])
+}
+
+model FormNote {
+  id               String   @id @default(cuid())
+  formSubmissionId String
+  authorId         String?
+  body             String
+  createdAt        DateTime @default(now())
+
+  formSubmission FormSubmission @relation(fields: [formSubmissionId], references: [id], onDelete: Cascade)
+  author         User?          @relation(fields: [authorId], references: [id], onDelete: SetNull)
+}
+
+model FormFlag {
+  id               String   @id @default(cuid())
+  formSubmissionId String
+  reason           String
+  createdAt        DateTime @default(now())
+
+  formSubmission FormSubmission @relation(fields: [formSubmissionId], references: [id], onDelete: Cascade)
+}
+
+model Setting {
+  id        String        @id @default(cuid())
+  key       String        @unique
+  group     String        @default("general")
+  value     Json
+  dataType  SettingType   @default(TEXT)
+  editable  Boolean       @default(true)
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+}
+
+enum SettingType {
+  TEXT
+  RICH_TEXT
+  JSON
+  BOOLEAN
+  NUMBER
+  COLOR
+  MEDIA
+}
+
+model BackupJob {
+  id          String        @id @default(cuid())
+  status      BackupStatus  @default(PENDING)
+  requestedAt DateTime      @default(now())
+  startedAt   DateTime?
+  completedAt DateTime?
+  storageKey  String?
+  metadata    Json?
+  requestedById String?
+  error       String?
+
+  requestedBy User? @relation(fields: [requestedById], references: [id], onDelete: SetNull)
+}
+
+enum BackupStatus {
+  PENDING
+  RUNNING
+  COMPLETED
+  FAILED
+}
+
+model ActivitySession {
+  id        String   @id @default(cuid())
+  userId    String?
+  ipAddress String?
+  userAgent String?
+  createdAt DateTime @default(now())
+  expiresAt DateTime
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([expiresAt])
+}
+
